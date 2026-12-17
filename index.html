@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Galaxy — Spotlight Module 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050510; --blue:#00f3ff; --pink:#bc13fe; --green:#0aff0a;
+  --gold:#ffd23f; --text:#e8f6ff; --card:rgba(255,255,255,.04);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Orbitron',sans-serif; min-height:100vh; overflow-x:hidden;
+}
+/* ---------- background ---------- */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.star{position:absolute;background:#fff;border-radius:50%;
+  animation:twinkle var(--d,3s) ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:1;transform:scale(1.3)}}
+.comet{position:fixed;height:2px;border-radius:2px;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--blue));
+  filter:drop-shadow(0 0 6px var(--blue));
+  animation:fly 9s linear infinite;}
+.comet.c2{background:linear-gradient(90deg,transparent,var(--pink));
+  filter:drop-shadow(0 0 6px var(--pink));animation-duration:13s;animation-delay:4s;}
+@keyframes fly{0%{transform:translate(-200px,-100px) rotate(25deg);opacity:0}
+  10%{opacity:1}90%{opacity:1}100%{transform:translate(120vw,60vh) rotate(25deg);opacity:0}}
+/* ---------- layout ---------- */
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:16px;}
+.screen{display:none;}
+.screen.active{display:block;animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(1.5rem,6vw,2.4rem);text-align:center;margin:24px 0 4px;
+  color:var(--blue);text-shadow:0 0 18px rgba(0,243,255,.8);}
+h1 span{color:var(--pink);text-shadow:0 0 18px rgba(188,19,254,.8);}
+.sub{text-align:center;opacity:.7;font-size:.8rem;margin-bottom:24px;letter-spacing:1px;}
+/* ---------- buttons / cards ---------- */
+.btn{font-family:inherit;font-weight:600;font-size:1rem;letter-spacing:1px;
+  color:var(--blue);background:rgba(0,243,255,.08);
+  border:2px solid var(--blue);border-radius:16px;padding:14px 26px;cursor:pointer;
+  box-shadow:0 0 14px rgba(0,243,255,.45),inset 0 0 10px rgba(0,243,255,.15);
+  transition:transform .15s,box-shadow .15s;}
+.btn:active{transform:scale(.95);}
+.btn.pink{color:var(--pink);border-color:var(--pink);background:rgba(188,19,254,.08);
+  box-shadow:0 0 14px rgba(188,19,254,.45),inset 0 0 10px rgba(188,19,254,.15);}
+.btn.green{color:var(--green);border-color:var(--green);background:rgba(10,255,10,.07);
+  box-shadow:0 0 14px rgba(10,255,10,.4),inset 0 0 10px rgba(10,255,10,.12);}
+/* ---------- planet map ---------- */
+.planets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;}
+.planet{background:var(--card);border:2px solid var(--c);border-radius:22px;
+  padding:18px 10px;text-align:center;cursor:pointer;
+  box-shadow:0 0 16px color-mix(in srgb,var(--c) 45%,transparent);
+  transition:transform .2s,box-shadow .2s;}
+.planet:hover{transform:translateY(-5px) scale(1.03);
+  box-shadow:0 0 28px color-mix(in srgb,var(--c) 70%,transparent);}
+.ball{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;
+  background:radial-gradient(circle at 32% 30%,#fff6,var(--c) 45%,#000 130%);
+  box-shadow:0 0 22px var(--c);animation:float 4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.planet h3{margin:0 0 4px;font-size:.95rem;color:var(--c);text-shadow:0 0 8px var(--c);}
+.planet p{margin:0;font-size:.65rem;opacity:.75;}
+.planet .best{margin-top:6px;font-size:.9rem;color:var(--gold);text-shadow:0 0 8px var(--gold);}
+/* ---------- HUD ---------- */
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:.85rem;margin-bottom:10px;}
+.hearts{color:var(--pink);font-size:1.1rem;text-shadow:0 0 8px var(--pink);letter-spacing:2px;}
+.score{color:var(--green);text-shadow:0 0 8px var(--green);}
+.bar{height:8px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden;
+  border:1px solid rgba(0,243,255,.4);margin-bottom:18px;}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--pink));
+  box-shadow:0 0 10px var(--blue);transition:width .4s;}
+/* ---------- question ---------- */
+.qcard{background:var(--card);border:2px solid var(--blue);border-radius:24px;
+  padding:26px 18px;text-align:center;margin-bottom:16px;
+  box-shadow:0 0 20px rgba(0,243,255,.35);}
+.qtag{font-size:.65rem;letter-spacing:2px;opacity:.7;margin-bottom:10px;}
+.qword{font-size:clamp(1.4rem,7vw,2.2rem);font-weight:800;color:var(--blue);
+  text-shadow:0 0 16px rgba(0,243,255,.8);word-break:break-word;}
+.qword.ru{color:var(--pink);text-shadow:0 0 16px rgba(188,19,254,.8);}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+.opt{font-family:inherit;font-size:.95rem;color:var(--text);background:var(--card);
+  border:2px solid rgba(0,243,255,.5);border-radius:16px;padding:16px 12px;cursor:pointer;
+  transition:all .2s;min-height:64px;}
+.opt:hover{border-color:var(--blue);box-shadow:0 0 14px rgba(0,243,255,.5);}
+.opt.correct{border-color:var(--green);color:var(--green);
+  box-shadow:0 0 20px rgba(10,255,10,.6);animation:flip .6s;}
+.opt.wrong{border-color:#ff3b5c;color:#ff3b5c;animation:shake .4s;
+  box-shadow:0 0 20px rgba(255,59,92,.6);}
+.opt.dim{opacity:.35;}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* ---------- unscramble ---------- */
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;
+  margin:14px 0;padding:10px;border:2px dashed rgba(0,243,255,.4);border-radius:16px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px;}
+.chip{width:44px;height:44px;border-radius:50%;font-family:inherit;font-size:1.1rem;
+  font-weight:700;color:var(--blue);background:rgba(0,243,255,.08);
+  border:2px solid var(--blue);box-shadow:0 0 10px rgba(0,243,255,.5);cursor:pointer;
+  transition:transform .15s;}
+.chip:active{transform:scale(.9);}
+.chip.used{opacity:.2;pointer-events:none;}
+.slot{width:40px;height:44px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;font-weight:700;color:var(--pink);
+  background:rgba(188,19,254,.1);border:2px solid var(--pink);
+  box-shadow:0 0 10px rgba(188,19,254,.5);cursor:pointer;}
+/* ---------- result ---------- */
+.result{text-align:center;}
+.bigstars{font-size:2.6rem;color:var(--gold);text-shadow:0 0 20px var(--gold);
+  letter-spacing:10px;margin:10px 0;}
+.bigstars i{opacity:.15;font-style:normal;display:inline-block;}
+.bigstars i.on{opacity:1;animation:pop .5s ease backwards;}
+@keyframes pop{0%{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
+.rmsg{font-size:1.1rem;margin:8px 0 4px;}
+.rscore{opacity:.8;font-size:.9rem;margin-bottom:22px;}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+@media(max-width:480px){.options{grid-template-columns:1fr;}.chip,.slot{width:38px;height:40px;}}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div class="comet" style="top:12%;left:-160px;width:140px;"></div>
+<div class="comet c2" style="top:55%;left:-160px;width:100px;"></div>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <div class="screen active" id="scr-home">
+    <h1>WORD <span>GALAXY</span></h1>
+    <p class="sub">SPOTLIGHT · MODULE 2 · CHOOSE A PLANET</p>
+    <div class="planets" id="planets"></div>
+  </div>
+
+  <!-- GAME -->
+  <div class="screen" id="scr-game">
+    <div class="hud">
+      <span class="hearts" id="hearts"></span>
+      <span id="qnum" style="opacity:.7"></span>
+      <span class="score" id="score">0</span>
+    </div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div id="qarea"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="scr-result">
+    <div class="result">
+      <h1 id="rtitle">MISSION <span>COMPLETE</span></h1>
+      <div class="bigstars" id="rstars"><i>★</i><i>★</i><i>★</i></div>
+      <p class="rmsg" id="rmsg"></p>
+      <p class="rscore" id="rscore"></p>
+      <div class="row">
+        <button class="btn green" onclick="startMission(state.moduleId)">🔁 AGAIN</button>
+        <button class="btn pink" onclick="showScreen('home')">🪐 PLANETS</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const MODULES=[
+{id:'2a',name:'Super Skills!',color:'var(--blue)',words:[
+ {en:'amazing',ru:'изумительный'},{en:'American',ru:'американский / американец'},
+ {en:'aunt',ru:'тётя'},{en:'bite',ru:'кусать'},{en:'brilliant',ru:'замечательный, блестящий'},
+ {en:'British',ru:'британский / британец'},{en:'can',ru:'мочь'},
+ {en:'Canadian',ru:'канадский / канадец'},{en:'cartoon characters',ru:'персонажи мультфильма'},
+ {en:'English',ru:'английский / англичанин'},{en:'evil',ru:'злой'},{en:'fast',ru:'быстрый'},
+ {en:'find out',ru:'выяснять'},{en:'French',ru:'французский / француз'},
+ {en:'Italian',ru:'итальянский / итальянец'},{en:'Japanese',ru:'японский / японец'},
+ {en:'live',ru:'жить'},{en:'love',ru:'любить'},{en:'nationality',ru:'национальность'},
+ {en:'New Zealander',ru:'житель Новой Зеландии'},{en:'quiet',ru:'тихий'},{en:'people',ru:'люди'},
+ {en:'powers',ru:'силы'},{en:'Russian',ru:'русский'},{en:'small',ru:'маленький'},
+ {en:'special',ru:'особенный'},{en:'spider',ru:'паук'},{en:'stop',ru:'останавливать(ся)'},
+ {en:'strong',ru:'сильный'},{en:'wall',ru:'стена'},{en:'watch',ru:'смотреть, наблюдать'},
+ {en:'who',ru:'кто'},{en:'next door',ru:'по соседству'},{en:'speak English',ru:'говорить по-английски'}]},
+{id:'2b',name:'Things & Toys',color:'var(--pink)',words:[
+ {en:'basketball',ru:'баскетбольный мяч'},{en:'bicycle',ru:'велосипед'},{en:'child',ru:'ребёнок'},
+ {en:'digital camera',ru:'цифровой фотоаппарат'},{en:'fly',ru:'муха'},{en:'foot',ru:'ступня'},
+ {en:'gloves',ru:'перчатки'},{en:'guitar',ru:'гитара'},{en:'handbag',ru:'сумочка'},
+ {en:'helmet',ru:'шлем'},{en:'knife',ru:'нож'},{en:'lamp',ru:'лампа'},{en:'man',ru:'мужчина'},
+ {en:'mouse',ru:'мышь'},{en:'personal things',ru:'личные вещи'},{en:'present',ru:'подарок'},
+ {en:'skateboard',ru:'скейтборд'},{en:'teddy bear',ru:'плюшевый медведь'},{en:'thing',ru:'вещь, предмет'},
+ {en:'tie',ru:'галстук'},{en:'toy',ru:'игрушка'},{en:'tooth',ru:'зуб'},{en:'trainers',ru:'кроссовки'},
+ {en:'watch',ru:'часы'},{en:'woman',ru:'женщина'},{en:'Happy birthday',ru:'С днём рождения'}]},
+{id:'2c',name:'Numbers & Collections',color:'var(--green)',words:[
+ {en:'age',ru:'возраст'},{en:'album',ru:'альбом'},{en:'but',ru:'но'},{en:'because',ru:'потому что'},
+ {en:'hundred',ru:'сотня'},{en:'coin',ru:'монета'},{en:'collection',ru:'коллекция'},
+ {en:'easy',ru:'лёгкий'},{en:'eighty',ru:'восемьдесят'},{en:'feel',ru:'чувствовать'},
+ {en:'fifty',ru:'пятьдесят'},{en:'forty',ru:'сорок'},{en:'great',ru:'большой, огромный'},
+ {en:'happy',ru:'счастливый'},{en:'nice',ru:'милый, приятный'},{en:'ninety',ru:'девяносто'},
+ {en:'picture',ru:'картинка'},{en:'seventy',ru:'семьдесят'},{en:'sixty',ru:'шестьдесят'},
+ {en:'stamp',ru:'марка'},{en:'thirty',ru:'тридцать'},{en:'be proud of',ru:'гордиться чем-либо'}]},
+{id:'2d',name:'Culture Corner',color:'var(--gold)',words:[
+ {en:'buy',ru:'покупать'},{en:'cow',ru:'корова'},{en:'double decker',ru:'двухэтажный автобус'},
+ {en:'dragon',ru:'дракон'},{en:'holidays',ru:'праздники'},{en:'map',ru:'карта'},{en:'flag',ru:'флаг'},
+ {en:'Northern Irish',ru:'ирландец (Северная Ирландия)'},{en:'pin',ru:'значок'},
+ {en:'popular',ru:'популярный'},{en:'Scottish',ru:'шотландский'},
+ {en:'shamrock',ru:'трилистник (символ Ирландии)'},{en:'souvenir',ru:'сувенир'},
+ {en:'stuffed toy',ru:'мягкая игрушка'},{en:'tartan',ru:'клетчатая ткань'},
+ {en:'Union Jack',ru:'флаг Великобритании'},{en:'Welsh',ru:'валлийский / валлиец'}]}
+];
+const ALL=MODULES.flatMap(m=>m.words);
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* background stars */
+(()=>{const c=$('#stars');for(let i=0;i<110;i++){const s=document.createElement('div');
+ s.className='star';const z=Math.random()*2+1;
+ s.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+ c.appendChild(s);}})();
+
+/* sounds */
+let AC;
+function tone(f,d,t='sine',v=.18,when=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;
+ g.gain.setValueAtTime(v,AC.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+d);
+ o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+when);o.stop(AC.currentTime+when+d);}catch(e){}}
+const sClick=()=>tone(520,.06,'triangle',.1);
+const sGood=()=>{tone(660,.12,'sine',.2);tone(880,.18,'sine',.2,.1);};
+const sBad=()=>tone(150,.3,'sawtooth',.18);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'sine',.2,i*.12));
+
+/* ================= STATE ================= */
+let state={};
+function showScreen(n){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ $('#scr-'+n).classList.add('active');}
+
+/* home */
+function renderHome(){
+ const box=$('#planets');box.innerHTML='';
+ MODULES.forEach(m=>{
+  const best=+localStorage.getItem('wg_best_'+m.id)||0;
+  const d=document.createElement('div');d.className='planet';d.style.setProperty('--c',m.color);
+  d.innerHTML=`<div class="ball"></div><h3>${m.name}</h3><p>MODULE ${m.id} · ${m.words.length} слов</p>
+   <div class="best">${'★'.repeat(best)||'—'}</div>`;
+  d.onclick=()=>{sClick();startMission(m.id);};box.appendChild(d);});
+ const d=document.createElement('div');d.className='planet';d.style.setProperty('--c','#fff');
+ d.innerHTML=`<div class="ball" style="background:radial-gradient(circle at 32% 30%,#fff,#bc13fe 40%,#00f3ff 130%)"></div>
+  <h3>MIXED</h3><p>ВСЕ СЛОВА · ${ALL.length}</p><div class="best">${'★'.repeat(+localStorage.getItem('wg_best_all')||0)||'—'}</div>`;
+ d.onclick=()=>{sClick();startMission('all');};box.appendChild(d);
+}
+
+/* ================= GAME ================= */
+function startMission(id){
+ const pool=id==='all'?ALL:MODULES.find(m=>m.id===id).words;
+ state={id,pool,q:shuffle(pool).slice(0,Math.min(10,pool.length)),
+  idx:0,score:0,streak:0,lives:3,correct:0,answered:false};
+ showScreen('game');nextQuestion();
+}
+function updateHUD(){
+ $('#hearts').textContent='♥'.repeat(state.lives)+'♡'.repeat(3-state.lives);
+ $('#score').textContent='⚡ '+state.score;
+ $('#qnum').textContent=(state.idx+1)+' / '+state.q.length;
+ $('#barfill').style.width=(state.idx/state.q.length*100)+'%';
+}
+function distractors(w,key){
+ const seen=new Set([w[key]]);const out=[];
+ for(const x of shuffle(state.pool.concat(ALL))){
+  if(x[key]===w[key]||seen.has(x[key]))continue;
+  seen.add(x[key]);out.push(x[key]);if(out.length===3)break;}
+ return out;
+}
+function nextQuestion(){
+ if(state.lives<=0)return endMission(false);
+ if(state.idx>=state.q.length)return endMission(true);
+ updateHUD();state.answered=false;
+ const w=state.q[state.idx],area=$('#qarea');
+ const clean=w.en.replace(/[^a-zA-Z]/g,'').toLowerCase();
+ const canU=clean.length>=3&&clean.length<=10&&!/\s/.test(w.en);
+ const roll=Math.random();
+ if(canU&&roll<.33)renderUnscramble(w,area);
+ else if(roll<.66)renderChoice(w,'en',area);
+ else renderChoice(w,'ru',area);
+}
+function renderChoice(w,from,area){
+ const to=from==='en'?'ru':'en';
+ const opts=shuffle([w[to],...distractors(w,to)]);
+ area.innerHTML=`<div class="qcard"><div class="qtag">WHAT DOES IT MEAN?</div>
+  <div class="qword ${from==='ru'?'ru':''}">${w[from]}</div></div>
+  <div class="options">${opts.map(o=>`<button class="opt" data-v="${o}">${o}</button>`).join('')}</div>`;
+ area.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(b,b.dataset.v===w[to],w));
+}
+function answer(btn,ok,w){
+ if(state.answered)return;state.answered=true;
+ document.querySelectorAll('.opt').forEach(b=>{
+  if(b.dataset.v===w.ru||b.dataset.v===w.en)b.classList.add('correct');
+  else if(b!==btn)b.classList.add('dim');});
+ if(ok){state.correct++;state.streak++;state.score+=100+state.streak*10;sGood();}
+ else{btn.classList.remove('correct');btn.classList.add('wrong');state.streak=0;state.lives--;sBad();}
+ updateHUD();setTimeout(()=>{state.idx++;nextQuestion();},1100);
+}
+/* unscramble */
+function renderUnscramble(w,area){
+ const clean=w.en.replace(/[^a-zA-Z]/g,'').toLowerCase();
+ let letters;do{letters=shuffle(clean.split(''));}while(letters.join('')===clean);
+ let built=[];
+ area.innerHTML=`<div class="qcard"><div class="qtag">BUILD THE WORD</div>
+  <div class="qword ru">${w.ru}</div>
+  <div class="slots" id="slots"></div></div>
+  <div class="chips" id="chips">${letters.map((l,i)=>`<button class="chip" data-i="${i}">${l}</button>`).join('')}</div>
+  <div class="row"><button class="btn pink" id="back">⌫</button>
+  <button class="btn green" id="ok">CHECK ✔</button></div>`;
+ const slots=$('#slots'),chips=[...area.querySelectorAll('.chip')];
+ const draw=()=>{slots.innerHTML=built.map((b,i)=>`<div class="slot" data-s="${i}">${b}</div>`).join('');};
+ chips.forEach(c=>c.onclick=()=>{if(state.answered)return;sClick();built.push(c.textContent);c.classList.add('used');draw();});
+ slots.onclick=e=>{const s=e.target.dataset.s;if(s!==undefined&&!state.answered){
+  const chip=chips.find(c=>c.textContent===built[s]&&c.classList.contains('used'));
+  if(chip){chip.classList.remove('used');built.splice(+s,1);draw();}}};
+ $('#back').onclick=()=>{if(state.answered||!built.length)return;sClick();
+  const chip=chips.find(c=>c.classList.contains('used')&&c.textContent===built.at(-1));
+  if(chip)chip.classList.remove('used');built.pop();draw();};
+ $('#ok').onclick=()=>{if(state.answered||!built.length)return;state.answered=true;
+  const ok=built.join('')===clean;
+  if(ok){state.correct++;state.streak++;state.score+=150+state.streak*10;sGood();
+   slots.innerHTML=clean.split('').map(l=>`<div class="slot" style="color:var(--green);border-color:var(--green)">${l}</div>`).join('');}
+  else{state.streak=0;state.lives--;sBad();
+   slots.innerHTML=clean.split('').map(l=>`<div class="slot" style="color:var(--green);border-color:var(--green)">${l}</div>`).join('');}
+  updateHUD();setTimeout(()=>{state.idx++;nextQuestion();},1300);};
+ draw();
+}
+/* result */
+function endMission(done){
+ const pct=state.correct/state.q.length;
+ const stars=done?(pct>=.9?3:pct>=.7?2:pct>=.5?1:0):0;
+ const key='wg_best_'+state.id;
+ if(stars>(+localStorage.getItem(key)||0))localStorage.setItem(key,stars);
+ $('#rtitle').innerHTML=done?'MISSION <span>COMPLETE</span>':'GAME <span>OVER</span>';
+ $('#rstars').innerHTML=[0,1,2].map(i=>`<i class="${i<stars?'on':''}" style="animation-delay:${i*.25}s">★</i>`).join('');
+ $('#rmsg').textContent=done?['Keep flying! 🚀','Good job! 👍','Great work! 🌟','SUPER! You are a star! ✨'][stars]:'Out of lives! 💔';
+ $('#rscore').textContent=`Correct: ${state.correct} / ${state.q.length} · Score: ${state.score}`;
+ showScreen('result');done?sWin():sBad();renderHome();
+}
+renderHome();
+</script>
+</body>
+</html>
